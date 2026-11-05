@@ -9,30 +9,44 @@ DOWNLOADS_DIR = os.path.join(CURRENT_DIR, "downloads")
 
 # ==== Input: Motor Test Data ======
 VEHICLE_CONFIG = {
-    "CV": {"reg_col": 1,  "ic_col": 2,  "used_col": 4},   # A, B, D
-    "PC": {"reg_col": 6,  "ic_col": 7,  "used_col": 9},   # F, G, I
-    "MC": {"reg_col": 11, "ic_col": 12, "used_col": 14},  # K, L, N
+    "CV": {"sheet": "CV", "reg_col": 1, "ic_col": 2, "used_col": 4, "ncd_col": 5},
+    "PC": {"sheet": "PC", "reg_col": 1, "ic_col": 2, "used_col": 4, "ncd_col": 5},
+    "MC": {"sheet": "MC", "reg_col": 1, "ic_col": 2, "used_col": 4, "ncd_col": 5},
 }
 
-def get_vehicle_data(vehicle_type):
+
+def _is_zero_ncd(val):
+    """True for 0, '0' or '0%'."""
+    if val is None:
+        return False
+    try:
+        return float(str(val).replace("%", "").strip()) == 0
+    except ValueError:
+        return False
+
+def get_vehicle_data(vehicle_type, skip_zero_ncd=False):
     cfg = VEHICLE_CONFIG[vehicle_type]
     wb = load_workbook(EXCEL_PATH)
-    sheet = wb["Test Data"]
+    sheet = wb[cfg["sheet"]]
 
     claimed_row = None
 
-    for row_idx, row in enumerate(sheet.iter_rows(min_row=2), start=2):
+    for row_idx in range(2, sheet.max_row + 1):
         used_val = sheet.cell(row=row_idx, column=cfg["used_col"]).value
         used_str = str(used_val).strip().upper() if used_val else ""
 
         if used_str in ("Y", "RUNNING"):
             continue
 
+        # NCD flag on: skip rows already found to have 0% NCD
+        if skip_zero_ncd and _is_zero_ncd(sheet.cell(row=row_idx, column=cfg["ncd_col"]).value):
+            continue
+
         reg   = sheet.cell(row=row_idx, column=cfg["reg_col"]).value
         mykad = sheet.cell(row=row_idx, column=cfg["ic_col"]).value
 
         if not reg or not mykad:
-            break  # Empty row — no more test data
+            break  # Empty row, no more test data
 
         sheet.cell(row=row_idx, column=cfg["used_col"]).value = "RUNNING"
         wb.save(EXCEL_PATH)
@@ -50,21 +64,32 @@ def get_vehicle_data(vehicle_type):
         "vehicle_type": vehicle_type,
     }
 
+
 def mark_policy_issued(vehicle_type, claimed_row):
     """Call this after policy is successfully issued."""
     cfg = VEHICLE_CONFIG[vehicle_type]
     wb = load_workbook(EXCEL_PATH)
-    sheet = wb["Test Data"]
+    sheet = wb[cfg["sheet"]] 
     sheet.cell(row=claimed_row, column=cfg["used_col"]).value = "Y"
     wb.save(EXCEL_PATH)
-
 
 def reset_on_error(vehicle_type, claimed_row):
     """Call this in except block if policy was NOT issued — returns row to pool."""
     cfg = VEHICLE_CONFIG[vehicle_type]
     wb = load_workbook(EXCEL_PATH)
-    sheet = wb["Test Data"]
+    sheet = wb[cfg["sheet"]]
     sheet.cell(row=claimed_row, column=cfg["used_col"]).value = "N"
+    wb.save(EXCEL_PATH)
+
+def mark_ncd(vehicle_type, claimed_row, ncd_value):
+    """Write NCD in the NCD column. If 0%, clear the used column (blank)."""
+    cfg = VEHICLE_CONFIG[vehicle_type]
+    wb = load_workbook(EXCEL_PATH)
+    sheet = wb[cfg["sheet"]]
+    ncd_clean = str(ncd_value).replace("%", "").strip()
+    sheet.cell(row=claimed_row, column=cfg["ncd_col"]).value = f"{ncd_clean}%"
+    if _is_zero_ncd(ncd_value):
+        sheet.cell(row=claimed_row, column=cfg["used_col"]).value = None
     wb.save(EXCEL_PATH)
 
 
@@ -95,7 +120,6 @@ def get_pa_data(row=2):
         "occupation_cls": occupation_cls.strip() if occupation_cls else None,
         "sum_insured":    sum_insured,
     }
-
 
 # ==== Internal Helpers ======
 def _get_sheet(wb, sheet_name):
