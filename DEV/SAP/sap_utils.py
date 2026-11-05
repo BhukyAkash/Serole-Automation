@@ -1,4 +1,4 @@
-import os
+import os, re
 from datetime import datetime
 from .vehicle_info import info, get_vehicle_info
 from .travel_info import air_aisa
@@ -6,7 +6,10 @@ from playwright.sync_api import expect
 from dotenv import load_dotenv
 
 def url(page):
-    page.goto("https://tus4appdev.tuneprotect.com:44300/sap/bc/ui2/flp#ZPM_SEM_OBJ-display")
+    NB = page.goto("https://tus4appdev.tuneprotect.com:44300/sap/bc/ui2/flp#ZPM_SEM_OBJ-display")
+
+def inquiry_url(page):
+    Inquiry = page.goto("https://tus4appdev.tuneprotect.com:44300/sap/bc/ui2/flp#ZPM_SEM_OBJ-lookup")
 
 def login(page):
     load_dotenv()
@@ -17,7 +20,6 @@ def login(page):
     page.get_by_label("User").fill(user)                 # "APASHA" 
     page.get_by_label("Password").fill(password)
     page.get_by_role("button", name="Log On").click()
-    page.wait_for_load_state("networkidle")
 
     return user
 
@@ -71,7 +73,7 @@ def bp(frame, page):
 
     # --------- Commission Contract -------
     frame.get_by_role("tab", name="Commission").click()
-    page.wait_for_timeout(1000)
+    page.wait_for_timeout(4000)
     frame.get_by_role("button", name="Add").click()
     frame.get_by_role("textbox", name="Comm. Contract No.").click()
     frame.get_by_role("textbox", name="Comm. Contract No.").fill(info["CC"])
@@ -143,7 +145,7 @@ def mc_contract(frame, page):
     engine_capacity = frame.locator("input[title*='ENGINE capacity']").input_value()
     print(f"Engine Capacity: {engine_capacity} | Seating Capacity: {sc}" )
     frame.get_by_role("textbox", name="Unit Type Required").click()
-    frame.get_by_role("option", name="CC CC").click()
+    frame.get_by_role("option", name="CC CC").click()
 
     # -------- Complete Business Transaction --------
     page.wait_for_timeout(1000)
@@ -187,16 +189,16 @@ def pc_contract(frame, page):
     # ----------- CONTRACT LEVEL ------------
     product = "Private Car"
     page.wait_for_timeout(3000)
-    frame.get_by_text(product, exact=True).dblclick()
-    frame.get_by_label("Level 2 Expanded").get_by_text(product).click()
-    frame.get_by_label("Level 2 Expanded").get_by_text(product).dblclick()
+    frame.get_by_role("button", name=product).dblclick()
+    page.wait_for_timeout(3000)
+    scroll_and_click_nav_cell(frame, page, product, label="Level 2 Expanded")
 
     # --------- Contract Data - Coverage ---------
     frame.get_by_role("textbox", name="Coverage Type Required").click()
     frame.get_by_role("option", name=info["coverage_type"]).click()
 
-    end_date = frame.locator("input[title='End date']").input_value()
-    contract_start = frame.locator("input[title='Technical Contract Start']").input_value()
+    end_date = frame.get_by_role("textbox", name="End date").input_value()
+    contract_start = frame.get_by_role("textbox", name="Contract Start").input_value()
     print(f"Contract Start Date: {contract_start} | End Date: {end_date}")
 
     # --------- RISK Insured Object ---------
@@ -219,9 +221,9 @@ def pc_contract(frame, page):
     frame.get_by_role("textbox", name="Vehicle Class").click()
     frame.get_by_role("textbox", name="Vehicle Class").fill("002")
     frame.get_by_role("textbox", name="Make").click()
-    frame.get_by_role("textbox", name="Make").fill("055")
+    frame.get_by_role("textbox", name="Make").fill("023")
     frame.get_by_role("textbox", name="Model").click()
-    frame.get_by_role("textbox", name="Model").fill("023")
+    frame.get_by_role("textbox", name="Model").fill("017")
     frame.get_by_role("textbox", name="Model").press("Enter")
 
     # --------- Year of Manufacturer ----------
@@ -260,21 +262,21 @@ def pc_contract(frame, page):
     frame.get_by_role("option", name="ABS (No Airbags)").click()
     page.wait_for_timeout(1000)
     frame.get_by_role("textbox", name="Anti-Theft Required").click()
-    frame.get_by_role("option", name="002 Alarm w Immobilizer").click()
+    frame.get_by_role("option", name="002 Alarm w Immobilizer").click()
     page.wait_for_timeout(1000)
     frame.get_by_role("textbox", name="Garaged Required").click()
-    frame.get_by_role("option", name="003 Locked Compound").click()
+    frame.get_by_role("option", name="003 Locked Compound").click()
 
     # ------- Seating and Engine Capacity ---------
-    seat = frame.locator("input[title*='Seating Capacity']")
+    seat = frame.get_by_role("textbox", name="Seating Capacity Required")
     seat.fill("2")
     page.wait_for_timeout(1000)
     sc = seat.input_value()
     engine_capacity = frame.locator("input[title*='ENGINE capacity']").input_value()
     print(f"Engine Capacity: {engine_capacity} | Seating Capacity: {sc}" )
     frame.get_by_role("textbox", name="Unit Type Required").click()
-    frame.get_by_role("option", name="CC CC").click()
-    page.wait_for_timeout(1000)
+    frame.get_by_role("option", name="CC").click()
+    page.wait_for_timeout(2000)
     page.keyboard.press("F8")
     page.wait_for_timeout(1000)
     frame.get_by_role("button", name="Complete Business Transaction").click()
@@ -285,10 +287,14 @@ def pc_coverage(frame, page):
     # ------------ Coverage -------------
     covpac = info["coverage_type"]
     page.wait_for_timeout(3000)
-    frame.get_by_text(covpac).dblclick()
-    frame.get_by_text(covpac, exact=True).click()
+
+    frame.get_by_role("button", name=covpac, exact=True).dblclick()
     page.wait_for_timeout(2000)
-    frame.get_by_text(covpac, exact=True).dblclick()
+    scroll_and_click_nav_cell(frame, page, covpac)
+
+    frame.get_by_role("textbox", name="Coverage End").click()
+    frame.get_by_role("textbox", name="Coverage End").press("Control+a")
+    frame.get_by_role("textbox", name="Coverage End").fill("")
 
     # -------- Limit / Deductible --------
     if covpac != "Third Party Liability":
@@ -300,7 +306,7 @@ def pc_coverage(frame, page):
         if float(sum_insured.replace(",", "")) == 0:
             page.wait_for_timeout(1000)
             field.dblclick()
-            frame.locator("input[data-hint*='ABCALIMIT-LIMIT_AM']").fill(info["si"])
+            frame.get_by_role("textbox", name="Limit Amount(SI)").fill(info["si"])
             page.wait_for_timeout(1000)
             page.keyboard.press("F8")
     else:
@@ -318,7 +324,7 @@ def pc_coverage(frame, page):
         page.wait_for_timeout(1000)
         cell = frame.locator("span[id$='#1,1#if']")
         cell.click()
-        page.keyboard.type("NAMED DRIVER")
+        # page.keyboard.type("NAMED DRIVER")
         page.keyboard.press("Enter")
 
     # -------- Complete Business Transaction --------
@@ -328,7 +334,7 @@ def pc_coverage(frame, page):
 def release(frame, page, product, contract_start, user):
     # -------- Policy Number --------
     page.wait_for_timeout(1000)
-    policy_number = frame.locator("input[title*='Policy Number']").input_value()
+    policy_number = frame.get_by_role("textbox", name="Policy Number").input_value()
     print(f"Policy Number - {policy_number}")
 
     # -------- Save / Check / Calculate / Release --------
@@ -368,7 +374,6 @@ master = air_aisa["travel"].get("masterPolicy")
 def travel(frame, page):
     frame.get_by_role("textbox", name="Sales Prod.Templ.ID Required").click()
     frame.get_by_role("textbox", name="Sales Prod.Templ.ID Required").fill(air_aisa["travel"]["pm_id"])
-
     page.keyboard.press("Enter")
 
     if master :
@@ -381,14 +386,22 @@ def travel(frame, page):
     page.keyboard.press("F8")
     return master
 
-def travel_title(frame):
+def travel_title(frame, page):
     frame.get_by_role("textbox", name="Policy Title Required").click()
-    frame.get_by_text(air_aisa["travel"]["policy_title"], exact=True).click()
+    product = air_aisa["travel"]["contract"]
+    policy_title = air_aisa["travel"]["policy_title"][product]
+    frame.get_by_text(policy_title, exact=True).click()
+    master_policy = frame.get_by_role("textbox", name="Master Policy Number").input_value()
+    print("Master Policy        : ", master_policy)
 
-    today = datetime.now().strftime("%Y%m%d")
+
     if master:
-        frame.get_by_role("textbox", name="External Reference").click()
-        frame.get_by_role("textbox", name="External Reference").fill(f"AK-{today}")
+        ex_ref = frame.get_by_role("textbox", name="External Reference")
+        ex_ref.click()
+        ex_ref.fill(air_aisa["travel"]["ex_ref"])
+        page.keyboard.press("Enter")
+        book_ref = ex_ref.input_value()
+        print("Booking ref number   : ", book_ref)
 
 def travel_bp(frame, page):
     if not master :
@@ -415,7 +428,7 @@ def scroll_and_click_nav_cell(frame, page, cell_name, dblclick=True, max_scrolls
         page.mouse.move(box["x"] + 50, box["y"] + 100)
 
     for _ in range(max_scrolls):
-        cell = frame.get_by_label(label).get_by_text(cell_name, exact=True) if label else frame.get_by_text(cell_name, exact=True)
+        cell = frame.get_by_label(label).get_by_text(cell_name, exact=False) if label else frame.get_by_text(cell_name, exact=True)
         if cell.count() > 0 and cell.first.is_visible():
             cell.first.click()
             if dblclick:
@@ -426,29 +439,66 @@ def scroll_and_click_nav_cell(frame, page, cell_name, dblclick=True, max_scrolls
 
     raise Exception(f"Could not find '{cell_name}' in nav tree after scrolling")
 
+def scroll_and_click_tree_cell(page, frame, cell_name, dblclick=True, max_scrolls=10, scroll_amount=300, role="cell", exact=False, label=None, to_top=False):
+    tree_area = frame.get_by_text("FS-PM Navigation Tree")
+    box = tree_area.bounding_box()
+
+    if box:
+        page.mouse.move(box["x"] + 50, box["y"] + 100)
+
+    if to_top:
+        for _ in range(5):
+            page.mouse.wheel(0, -10000)
+            page.wait_for_timeout(300)
+
+    scope = frame.get_by_label(label) if label else frame
+
+    for i in range(max_scrolls):
+        cell = scope.get_by_role(role, name=cell_name, exact=exact)
+
+        if cell.count() > 0:
+            try:
+                if cell.first.is_visible():
+                    if dblclick:
+                        cell.first.dblclick()
+                    else:
+                        cell.first.click()
+                    return
+            except:
+                pass
+
+        # Alternate scrolling down and up inside the navigation tree
+        if i % 2 == 0:
+            page.mouse.wheel(0, scroll_amount)
+        else:
+            page.mouse.wheel(0, -scroll_amount)
+
+        page.wait_for_timeout(300)
+
+    raise Exception(f"Could not find '{cell_name}'")
+
 def travel_contract(frame, page):
     page.wait_for_timeout(3000)
-    product = "Travel"
+    product = air_aisa["travel"]["contract"]
 
-    frame.get_by_text("Travel", exact=True).dblclick()
+    frame.get_by_text(product, exact=True).dblclick()
     scroll_and_click_nav_cell(frame, page, product, label="Level 2 Expanded")
 
     # --------- Contract Duration---------
     end_date = frame.locator("input[title='End date']").input_value()
     contract_start = frame.locator("input[title='Technical Contract Start']").input_value()
-    print(f"Contract Start Date: {contract_start} | End Date: {end_date}")
+    print(f"Contract Start Date : {contract_start} | End Date: {end_date}")
+    page.wait_for_timeout(3000)
 
     if master:
         frame.get_by_role("textbox", name="Travel Destination").click()
-        frame.get_by_text("Inbound", exact=True).click()
+        frame.get_by_text(air_aisa["travel"]["destination"], exact=True).click()
 
         frame.get_by_role("textbox", name="Trip").click()
-        frame.get_by_text("One Way", exact=True).click()
-
-        frame.get_by_role("textbox", name="Depature Country").fill("MY")
-        page.keyboard.press("Enter")
+        frame.get_by_text(air_aisa["travel"]["trip"], exact=True).click()
 
     # ===== Risk - IO Level ========
+    page.wait_for_timeout(3000)
     frame.get_by_role("tab", name="Risk").click()
     frame.get_by_role("button", name="Detail").click()
     frame.get_by_role("textbox", name="Business Partner").fill("1000025326")
@@ -464,18 +514,76 @@ def travel_contract(frame, page):
     return product, contract_start
 
 def travel_coverage(frame, page):
-    coverages = air_aisa["travel"]["coverage"]
+    product = air_aisa["travel"]["contract"]
+    coverages = air_aisa["travel"]["coverage"][product]
+    print("Contract:", product)
+    print("Coverages:", coverages)
     for coverage in coverages:
         page.wait_for_timeout(3000)
         frame.get_by_text(coverage, exact=True).dblclick()
         page.wait_for_timeout(2000)
         scroll_and_click_nav_cell(frame, page, coverage)
 
-        # ========= Limit/Deductible =========
-        frame.get_by_role("tab", name="Limit/Deductible").click()
-        frame.locator('span[id$="#1,2#if"]').dblclick()
-        frame.get_by_role("textbox", name="Limit Amount(SI)").click()
-        frame.get_by_role("textbox", name="Limit Amount(SI)").fill(air_aisa["travel"]["si"])
-        frame.get_by_role("button", name="Copy  Emphasized").click()
+        # # ========= Limit/Deductible =========
+        manual_premium = air_aisa["travel"]["manual_prem"].get(coverage)
+
+        if manual_premium:
+            frame.get_by_role("tab", name="Premium").click()
+            frame.get_by_role("checkbox", name="Manual Rating").click()
+            frame.get_by_role("textbox", name="Prem. Bef. Tax Man.").click()
+            frame.get_by_role("textbox", name="Prem. Bef. Tax Man.").fill(manual_premium)
+
+        else:
+            frame.get_by_role("tab", name="Limit/Deductible").click()
+            frame.locator('span[id$="#1,2#if"]').dblclick()
+            frame.get_by_role("textbox", name="Limit Amount(SI)").click()
+            frame.get_by_role("textbox", name="Limit Amount(SI)").fill(air_aisa["travel"]["si"])
+            frame.get_by_role("button", name="Copy  Emphasized").click()
+
         frame.get_by_role("button", name="Complete Business Transaction").click()
-        frame.get_by_role("button", name="Save  Emphasized").click()
+        frame.get_by_role("button", name="Save  Emphasized").click()
+
+def travel_inquiry(frame, page):
+    frame.get_by_role("textbox", name="Policy Number Required").fill("402000099844")
+    page.wait_for_timeout(3000)
+    page.keyboard.press("F8")
+
+    travel = frame.locator("span.lsTextView", has_text="Travel (").first
+    print("Contract Name:", travel.inner_text())
+    travel.dblclick()
+
+    route_type =  frame.get_by_role("textbox", name="Travel Destination").input_value()
+    print("Route Type: ", route_type)
+
+    trip= frame.get_by_role("textbox", name="Trip").input_value()
+    print("Trip Type: ", trip)
+
+    frame.get_by_role("tab", name="Risk").click()
+    frame.get_by_role("button", name="Detail").click()
+
+    bp_no = frame.get_by_role("textbox", name="Business Partner").input_value()
+    print("Bussiness Partner: ", bp_no)
+    dob = frame.get_by_role("textbox", name="Date of Birth").input_value()
+    print("DOB of BP: ", dob)
+
+    page.get_by_role("button", name="Back").click()
+
+    # ==== Commissions ====
+    scroll_and_click_tree_cell(page, frame, "Commission")
+    page.wait_for_timeout(1000)
+    frame.locator('span[title="PartRemAmnt in CMC"]:visible').click()
+    page.wait_for_timeout(1000)
+    frame.locator('div[title="Total"]').nth(1).click()
+    page.wait_for_timeout(2000)
+
+    # --- Last row ICM premium ---
+    page.wait_for_timeout(2000)
+    cells = frame.locator("[id^='grid#'][id$=',9#if']")
+    icm = ""
+
+    for i in range(cells.count() - 1, -1, -1):
+        t = cells.nth(i).evaluate("e => (e.value || e.innerText || e.textContent || '').trim()")
+        if t:
+            icm = t
+            break
+    print("ICM Postings:", icm)

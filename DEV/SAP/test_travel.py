@@ -17,7 +17,7 @@ def test_travel(page):
         sap.travel(frame, page)
 
         # ---- Policy Title -----
-        sap.travel_title(frame)
+        sap.travel_title(frame, page)
 
         # ----- Policy Holder Level ------
         sap.travel_bp(frame, page)

@@ -1,4 +1,6 @@
 from datetime import datetime
+import random
+
 comp = "Comprehensive"
 tpft = "Third Party Fire & Theft"
 tpl  = "Third Party Liability"
@@ -9,8 +11,8 @@ today = datetime.now().strftime("%d.%m.%y")
 
 info = {
     "BP"    : "1000025327",    # "1000025326"    "1000025327"  TFS - Ind-1000024551  Org-1000024653
-    "CC"    : "2210000540",    # "2210000540"    "2210001267"   "2210001238"
-    "date"  : today, #"15.09.2025",
+    "CC"    : "2210001238",    # "2210000540"    "2210001267"   "2210001238"
+    "date"  : "15.09.2025",     #"15.09.2025",
 
     "MC" : {
         "pm_id"         : "MTPLMC000000",
@@ -22,10 +24,10 @@ info = {
 
     "PC" : {
         "pm_id"         : "MTPLPC000000",
-        "vehicle_no"    : "CAPS8H7",
-        "si"            : "25000",
-        "coverage_type" : tpl,
-        "covpac"        : tpl
+        "vehicle_no"    : f"DEVPC{random.randint(1000, 9999)}",
+        "si"            : "40000",
+        "coverage_type" : comp,
+        "covpac"        : comp
         }
 }
 

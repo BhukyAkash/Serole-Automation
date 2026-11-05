@@ -39,11 +39,14 @@ def test_pc(page):
         print("\n================ SAP - PC Policy============")
         sap.url(page)
         user = sap.login(page)
+        page.pause()
 
         # ----- Storing of SAP Locator --------
         frame = page.locator("iframe[title='Application']").content_frame
 
         # ----------- Policy Dates --------
+        page.wait_for_timeout(5000)
+        page.wait_for_load_state("networkidle")
         sap.policy_dates(frame, page)
 
         # -------- Product --------
