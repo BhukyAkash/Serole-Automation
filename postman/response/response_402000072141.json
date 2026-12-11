@@ -1,0 +1,7 @@
+[
+    {
+        "type": "ERROR",
+        "message": "400  on POST request for \"http://dx-sap:8080/dx-sap/v1/soap/premium/pcRatingMotorV1\": \"{\"errors\":[{\"code\":\"PQM_SOAP_REQ\",\"type\":\"ERROR\",\"defaultMessage\":\"No results returned from EXECUTE RULE: Copy of calcPnCSubCoverAnnualPremium_33 : 93 ==> EXECUTE RULE \\\"Rule\\\" FROM \\\"SAP_Rating_Rules\\\" FILTER BY \\\"\\\" WHERE RuleName=\\\"CalcLimitPremium\\\" LOCATE IN PRODUCT \\\"CommercialVehicleRatebookV1\\\" IN VERSION \\\"1\\\"\",\"params\":[]}]}\"",
+        "code": "BAD_REQUEST"
+    }
+]
