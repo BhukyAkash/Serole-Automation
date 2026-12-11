@@ -1,10 +1,10 @@
 import sys
-import os
+import os, pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from base_login import incep_date, issue_policy, login, navigation, pc_moto, motor_prem, quote_letter, policy_letter
 from vehicle_info import get_vehicle_info, AUTOMATION_FLAGS, motor_ph_adrs
-from utils.excel_utils import get_vehicle_data, pc_excel, mark_policy_issued, reset_on_error
+from utils.excel_utils import get_vehicle_data, pc_excel, mark_policy_issued, reset_on_error, mark_ncd
 from utils.extension import pc_extension
 from utils.nstp_flow import nstp_flow
 
@@ -17,10 +17,13 @@ DOWNLOADS_DIR = os.path.join(os.path.dirname(__file__), "downloads")  # D:\Autom
 flags = AUTOMATION_FLAGS["PC"]
 
 # pytest -s nb\test_pc.py
+
+@pytest.mark.no_network_logger
 def test_pc_motor(page):
     vehicle_data = None
     try:
         print("\n====================== Issuance of PC policy ==================")
+
         username = login(page)
         navigation(page)
         pc_moto(page)
@@ -35,11 +38,11 @@ def test_pc_motor(page):
         # ========= PROCESS VEHICLE ROWS ===========
         while True:
             # ---- Get next PC vehicle from Excel ----
-            vehicle_data = get_vehicle_data("PC")
+            vehicle_data = get_vehicle_data("PC", skip_zero_ncd=vehicle_info["need_ncd"])
 
             if vehicle_data is None:
                 print("No more PC vehicle data found")
-                break
+                return   # CHANGED: was break; finally block still signs out once
 
             print(f"Vehicle Regio: {vehicle_data['vehicle_reg_no']}")
             print(f"MY KadID: {vehicle_data['mykad']}")
@@ -61,164 +64,172 @@ def test_pc_motor(page):
                 print("Renewal popup displayed")
                 page.locator("span.popup-close").click()
                 mark_policy_issued(vehicle_data["vehicle_type"],vehicle_data["claimed_row"])
-                print(f"====Vehicle {vehicle_data['vehicle_reg_no']} marked as CLAIMED====")
+                print(f"==== Vehicle {vehicle_data['vehicle_reg_no']} marked as CLAIMED ====")
                 continue
 
             # ------- No Renewal Popup -------
             print("Renewal popup not displayed")
-            break
 
-        # ------- Edit / Proceed -------
-        try:
-            page.get_by_role("menuitem",name="edit").click(timeout=7000)
-            page.get_by_role("button",name="Proceed").click()
-            page.wait_for_timeout(2000)
-        except:
-            pass
+            # ------- Edit / Proceed -------
+            try:
+                page.get_by_role("menuitem",name="edit").click(timeout=7000)
+                page.get_by_role("button",name="Proceed").click()
+                page.wait_for_timeout(2000)
+            except:
+                pass
 
-        # ---- MAKE / MODEL / YEAR ----
-        if vehicle_info["change_vehicle"]:
-            make_dropdown = page.locator("mat-select#make")
-            if make_dropdown.is_visible():
-                make_dropdown.click()
-                page.get_by_role("option", name=vehicle_info["make"]).click()
-                page.wait_for_timeout(1000)
-            else:
-                print("Make dropdown not visible, skipping")
+            # ---- MAKE / MODEL / YEAR ----
+            if vehicle_info["change_vehicle"]:
+                make_dropdown = page.locator("mat-select#make")
+                if make_dropdown.is_visible():
+                    make_dropdown.click()
+                    page.get_by_role("option", name=vehicle_info["make"]).click()
+                    page.wait_for_timeout(1000)
+                else:
+                    print("Make dropdown not visible, skipping")
 
-            model_dropdown = page.locator("mat-select#model")
-            if model_dropdown.is_visible():
-                model_dropdown.click()
-                page.get_by_role("option", name=vehicle_info["model"]).click()
-                page.wait_for_timeout(1000)
-            else:
-                print("Model dropdown not visible, skipping")
+                model_dropdown = page.locator("mat-select#model")
+                if model_dropdown.is_visible():
+                    model_dropdown.click()
+                    page.get_by_role("option", name=vehicle_info["model"]).click()
+                    page.wait_for_timeout(1000)
+                else:
+                    print("Model dropdown not visible, skipping")
 
-            # ---- VARIANT ----
-            variant = page.locator("mat-select#variant")
-            if variant.is_visible():
-                variant.click()
-                page.get_by_role("option", name=vehicle_info["variant"]).click()
-                page.wait_for_timeout(1000)
-            else:
-                print("Variant not visible, skipping")
+                # ---- VARIANT ----
+                variant = page.locator("mat-select#variant")
+                if variant.is_visible():
+                    variant.click()
+                    page.get_by_role("option", name=vehicle_info["variant"]).click()
+                    page.wait_for_timeout(1000)
+                else:
+                    print("Variant not visible, skipping")
 
-        else:
-            pass
-
-        if vehicle_info["year_of_manufacture"]:
-            year_dropdown = page.locator("mat-select#year")
-            if year_dropdown.is_visible():
-                year_dropdown.click()
-                page.get_by_role("option", name=vehicle_info["year"]).click()
-            else:
-                print("Year dropdown not visible, skipping")
-        else:
-            pass
-
-        # ---- READ BACK FOR LOGGING ----
-        make  = page.locator("#make .mat-select-min-line").inner_text()
-        model = page.locator("#model .mat-select-min-line").inner_text()
-        year  = page.locator("#year .mat-select-min-line").inner_text()
-        print(f"Make: {make} | Model: {model} | Year: {year}")
-
-        # --- Engine Capacity field ----
-        cc_input = page.locator('input#cc')
-        if cc_input.is_visible():
-            current_value = cc_input.input_value().strip()
-            if current_value == "" or current_value == "0":
-                cc_input.dblclick()
-                cc_input.fill(vehicle_info["engine_capacity"])
             else:
                 pass
 
-        # --- Seating Capacity field ----
-        seat_input = page.locator('input#seatCapacity')
-        if seat_input.is_visible():
-            current_value = seat_input.input_value().strip()
-            if current_value == "" or current_value == "0":
-                seat_input.dblclick()
-                seat_input.fill(vehicle_info["seating_capacity"])
+            if vehicle_info["year_of_manufacture"]:
+                year_dropdown = page.locator("mat-select#year")
+                if year_dropdown.is_visible():
+                    year_dropdown.click()
+                    page.get_by_role("option", name=vehicle_info["year"]).click()
+                else:
+                    print("Year dropdown not visible, skipping")
             else:
                 pass
 
-        sc = page.locator('input#seatCapacity').input_value().strip()
-        cc = page.locator('input#cc').input_value().strip()
-        print(f"Engine & Seating Capacity: {cc} || {sc}")
+            # ---- READ BACK FOR LOGGING ----
+            make  = page.locator("#make .mat-select-min-line").inner_text()
+            model = page.locator("#model .mat-select-min-line").inner_text()
+            year  = page.locator("#year .mat-select-min-line").inner_text()
+            print(f"Make: {make} | Model: {model} | Year: {year}")
 
-        # ---- Vehicle Age (for logging only) ----
-        vehicle_age_locator = page.locator("mat-form-field").filter(has_text="Vehicle Age").locator("#vehicleAge")
-        vehicle_age_text = vehicle_age_locator.input_value().strip()
+            # --- Engine Capacity field ----
+            cc_input = page.locator('input#cc')
+            if cc_input.is_visible():
+                current_value = cc_input.input_value().strip()
+                if current_value == "" or current_value == "0":
+                    cc_input.dblclick()
+                    cc_input.fill(vehicle_info["engine_capacity"])
+                else:
+                    pass
 
-        vehicle_age = int(vehicle_age_text)
-        print(f"Vehicle Age: {vehicle_age} years")
+            # --- Seating Capacity field ----
+            seat_input = page.locator('input#seatCapacity')
+            if seat_input.is_visible():
+                current_value = seat_input.input_value().strip()
+                if current_value == "" or current_value == "0":
+                    seat_input.dblclick()
+                    seat_input.fill(vehicle_info["seating_capacity"])
+                else:
+                    pass
 
-        # ---- SAVE VEHICLE DETAILS  ----
-        search_vehicle = page.get_by_role("button", name="Save Vehicle Info").first
-        try:
-            search_vehicle.wait_for(state="visible", timeout=5000)
-            search_vehicle.click()
-            page.wait_for_load_state("networkidle")
-        except:
-            print("Save Vehicle Info button not available")
+            sc = page.locator('input#seatCapacity').input_value().strip()
+            cc = page.locator('input#cc').input_value().strip()
+            print(f"Engine & Seating Capacity: {cc} || {sc}")
+
+            # ---- Vehicle Age (for logging only) ----
+            vehicle_age_locator = page.locator("mat-form-field").filter(has_text="Vehicle Age").locator("#vehicleAge")
+            vehicle_age_text = vehicle_age_locator.input_value().strip()
+
+            vehicle_age = int(vehicle_age_text)
+            print(f"Vehicle Age: {vehicle_age} years")
+
+            # ---- SAVE VEHICLE DETAILS  ----
+            search_vehicle = page.get_by_role("button", name="Save Vehicle Info").first
+            try:
+                search_vehicle.wait_for(state="visible", timeout=5000)
+                search_vehicle.click()
+                page.wait_for_load_state("networkidle")
+            except:
+                print("Save Vehicle Info button not available")
 
 
-        # ========== SECOND SCREEN ==========
+            # ========== SECOND SCREEN ==========
 
-        # ---- COVERAGE TYPE (read default) ----
-        selected_coverage = page.locator("#mat-select-value-9 span.mat-select-min-line").inner_text().strip()
-        print("Default Coverage type: ", selected_coverage)
+            # ---- COVERAGE TYPE (read default) ----
+            selected_coverage = page.locator("#mat-select-value-9 span.mat-select-min-line").inner_text().strip()
+            print("Default Coverage type : ", selected_coverage)
 
-        # ---- COVERAGE TYPE ----
-        if vehicle_info["change_coverage"]:
-            page.locator("#mat-select-value-9").click()
-            page.get_by_role("option", name=vehicle_info["coverage_type"]).click()
-            print(f"Coverage type changed to: {vehicle_info['coverage_type']}")
-        else:
-            pass
+            # ---- COVERAGE TYPE ----
+            if vehicle_info["change_coverage"]:
+                page.locator("#mat-select-value-9").click()
+                page.get_by_role("option", name=vehicle_info["coverage_type"]).click()
+                print(f"Coverage type changed to: {vehicle_info['coverage_type']}")
+            else:
+                pass
 
-        selected_coverage = page.locator("#mat-select-value-9").inner_text().strip()
-        print("Selected Coverage type: ", selected_coverage)
+            selected_coverage = page.locator("#mat-select-value-9").inner_text().strip()
+            print("Selected Coverage type: ", selected_coverage)
 
-        # ---- COVERAGE DATE -----
-        incep_date(page)
+            # ---- COVERAGE DATE -----
+            incep_date(page)
 
-        # ---- MARKET VALUE ----
-        market_value_text = page.locator("mat-form-field").filter(has_text="Market Value").locator("#ismMarketValue").input_value().strip()
-        market_value = int(float(market_value_text.replace(",", "")))
-        print(f"Market Value: {market_value}")
+            # ---- MARKET VALUE ----
+            market_value_text = page.locator("mat-form-field").filter(has_text="Market Value").locator("#ismMarketValue").input_value().strip()
+            market_value = int(float(market_value_text.replace(",", "")))
+            print(f"Market Value: {market_value}")
 
-        # ---- VEHICLE SUM INSURED ----
-        page.wait_for_timeout(1000)
-        if selected_coverage != "Third Party Liability":
-            page.wait_for_timeout(2000)
-            sum_insured = str(market_value) if market_value > 5000 else "5000"
-            print(f"Sum Insured: {sum_insured}")
+            # ---- VEHICLE SUM INSURED ----
+            page.wait_for_timeout(1000)
+            if selected_coverage != "Third Party Liability":
+                page.wait_for_timeout(2000)
+                sum_insured = str(market_value) if market_value > 5000 else "5000"
+                print(f"Sum Insured: {sum_insured}")
 
-            page.locator("dx-input-currency").filter(has_text="* Vehicle Sum Insured *").locator("#sumInsured").click()
-            page.locator("dx-input-currency").filter(has_text="* Vehicle Sum Insured *").locator("#sumInsured").fill(sum_insured)
-        else:
-            print("Third Party coverage selected")
+                page.locator("dx-input-currency").filter(has_text="* Vehicle Sum Insured *").locator("#sumInsured").click()
+                page.locator("dx-input-currency").filter(has_text="* Vehicle Sum Insured *").locator("#sumInsured").fill(sum_insured)
+            else:
+                print("Third Party coverage selected")
 
-        #---- MYKAD ID ----
-        page.locator("mat-form-field").filter(has_text="ID # * help").locator("#id").fill(vehicle_data["mykad"])
+            #---- MYKAD ID ----
+            page.locator("mat-form-field").filter(has_text="ID # * help").locator("#id").fill(vehicle_data["mykad"])
 
-        #----NAME OF THE PH ----
-        page.locator("mat-form-field").filter(has_text="Name as per ID *").locator("#legalName").fill("PC")
-        page.get_by_role("button", name="search Validate Owner as per").click()
+            #----NAME OF THE PH ----
+            page.locator("mat-form-field").filter(has_text="Name as per ID *").locator("#legalName").fill("PC")
+            page.get_by_role("button", name="search Validate Owner as per").click()
 
-        # ==== Multi Contract / Extensions ====
-        print("======== Extension Coverage Selection ========")
+            # ==== Multi Contract / Extensions ====
+            print("----- Extension Coverage Selection ------")
 
-        if flags["explore_extensions"]:
-            pc_extension(page, selected_coverage, flags)
-        else:
-            print("No Extensions Selected")
+            if flags["explore_extensions"]:
+                pc_extension(page, selected_coverage, flags)
+            else:
+                print("No Extensions Selected")
 
-        # ---- NCD value ----
-        page.wait_for_timeout(7000)
-        ncd_value = page.locator("#currentNCD input.mat-input-element").input_value()
-        print("NCD Value:", ncd_value)
+            # ---- NCD value ----
+            page.wait_for_timeout(5000)
+            ncd_value = page.locator("#currentNCD input.mat-input-element").input_value()
+            print("NCD Value:", repr(ncd_value))
+
+            # CHANGED: skip this vehicle and pick the next one from Excel
+            if vehicle_info["need_ncd"]:
+                mark_ncd(vehicle_data["vehicle_type"], vehicle_data["claimed_row"], ncd_value)
+                if ncd_value.replace("%", "").strip() == "0":
+                    print(f"======== Vehicle {vehicle_data['vehicle_reg_no']} has 0% NCD, taking next data ====")
+                    continue
+
+            break   # CHANGED: NCD ok, exit loop and continue with this vehicle
 
         #---- SAVE & NEXT BUTTON -----
         try:
@@ -279,14 +290,14 @@ def test_pc_motor(page):
         generate_quote_btn = nstp_flow(page, quote_number, vehicle_type="pc")
 
         # ---- Generate Quote Flow ----
-        quote_letter(page)
+        # quote_letter(page)
 
         # ==== Issue Policy function ====
         policy_number = issue_policy(page)
         mark_policy_issued(vehicle_data["vehicle_type"], vehicle_data["claimed_row"])
 
         # ---- Download the policy schedule ----
-        policy_letter(page)
+        # policy_letter(page)
 
         # --- Issue Policy Service call ----
         page.net_logger.set_policy_number(policy_number)

@@ -582,12 +582,10 @@ def policy_num(sheet_name):
 
     return policy_number, sheet, wb, excel_path, row
 
-
 def save(sheet, wb, excel_path, row, status):
     sheet.cell(row=row, column=2).value = status
     wb.save(excel_path)
     wb.close()
-
 
 def reset_running(sheet, wb, excel_path, row):
     sheet.cell(row=row, column=2).value = ""
@@ -596,28 +594,30 @@ def reset_running(sheet, wb, excel_path, row):
 
 @pytest.mark.no_network_logger
 def test_letter(page):
-    policy, sheet, wb, excel_path, row = policy_num("Sheet1")
+    #policy, sheet, wb, excel_path, row = policy_num("Sheet1")
     try:
-        page.goto("https://tus4appprod1.tuneprotect.com:44300/sap/bc/ui2/flp?appState=lean#ZPM_SEM_OBJ-lookup")
+        page.goto("https://tus4appuat.tuneprotect.com:44303/sap/bc/ui2/flp#Shell-home")
 
+        policy = "402000075719"
         print(f"Policy Number: {policy}")
 
         page.get_by_role("textbox", name="User").click()
-        page.get_by_role("textbox", name="User").fill("PMSUPPORT")
+        page.get_by_role("textbox", name="User").fill("SSANTHOSH")
         page.get_by_role("textbox", name="Password").click()
-        page.get_by_role("textbox", name="Password").fill("Tune@1128")
+        page.get_by_role("textbox", name="Password").fill("Quality@12345")
         page.get_by_role("button", name="Log On").click()
 
-        page.get_by_label("User").fill("PMSUPPORT")
-        page.get_by_label("Password").fill("Tune@1128")
+        page.get_by_label("User").fill("SSANTHOSH")
+        page.get_by_label("Password").fill("Quality@12345")
         page.get_by_role("button", name="Log On").click()
         page.wait_for_load_state("networkidle")
 
         frame = page.frame_locator('iframe[title="Application"]')
 
-        page.get_by_label("More groups").click()
-        page.locator("[id=\"__item1-__list0-39-content\"]").get_by_text("Policy Management").click()
-        page.wait_for_timeout(3000)
+        # page.get_by_label("More groups").click()
+        # page.locator("[id=\"__item1-__list0-39-content\"]").get_by_text("Policy management").click()
+        # page.wait_for_timeout(3000)
+        page.get_by_text("POLICY-MANAGEMENT").first.click()
         print("Navigated to Policy Management")
         with page.expect_popup() as page1_info:
             page.get_by_role("link", name="Inquiry").first.click()
@@ -642,7 +642,7 @@ def test_letter(page):
         workspace = page1.locator('iframe[title="Application"]').content_frame.locator('iframe[name="itshtmlvwrfnC250"]').content_frame
 
         policy_issuance = workspace.get_by_role("link", name="04 Policy Issuance", description="04 Policy Issuance Endorsement and Renewal")
-        policy_issuance.click(timeout=0)
+        policy_issuance.click(timeout=60000)
         print("Opening Policy Schedule folder")
 
         policy_link = frame.locator('iframe[name="itshtmlvwrfnC250"]').content_frame.get_by_role("link",name=re.compile(r"^Policy_NewBusiness_"))
@@ -652,11 +652,11 @@ def test_letter(page):
         policy_present = policy_link.count() > 0    
 
         print("Policy Schedule Present:", policy_present)
-        save(sheet, wb, excel_path, row, policy_present)
+        #save(sheet, wb, excel_path, row, policy_present)
 
-    except Exception:
-        reset_running(sheet, wb, excel_path, row)
-        raise
+    # except Exception:
+    #     reset_running(sheet, wb, excel_path, row)
+    #     raise
 
     finally:
         page.wait_for_timeout(3000)

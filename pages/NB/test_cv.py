@@ -32,7 +32,7 @@ def test_cv_motor(page):
         # ========= FIRST SCREEN ===========
 
         # ---- VEHICLE REG ----
-        vehicle_data = get_vehicle_data("CV")
+        vehicle_data = get_vehicle_data("CV", skip_zero_ncd=vehicle_info["need_ncd"])
         if vehicle_data is None:
             return
 

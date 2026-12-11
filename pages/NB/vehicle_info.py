@@ -5,20 +5,21 @@ VEHICLE_INFO = {
 
         # ---- Make / Model / Year ----
         "change_vehicle": False,
-        "make": "TOYOTA",
-        "model": "HILUX",
-        "variant" : "NA",
+        "make"          : "TOYOTA",
+        "model"         : "HILUX",
+        "variant"       : "NA",
 
-        "year_of_manufacture": False,
-        "year": "2023",
+        "year_of_manufacture"   : False,
+        "year"                  : "2023",
 
         # ---- Capacities ----
-        "engine_capacity": "1200",
-        "seating_capacity": "2",
+        "engine_capacity"   : "1200",
+        "seating_capacity"  : "2",
 
         # ---- Coverage ----
-        "change_coverage": False,
-        "coverage_type": "Comprehensive",  # "Comprehensive" or "Third Party Fire & Theft" "Third Party"
+        "change_coverage"   : False,
+        "coverage_type"     : "Comprehensive",  # "Comprehensive" or "Third Party Fire & Theft" "Third Party"
+        "need_ncd"          : False,
 
     },
     "MC": {
@@ -27,19 +28,20 @@ VEHICLE_INFO = {
 
         # ---- Make / Model / Year ----
         "change_vehicle": False,
-        "make": "HONDA",
-        "model": "SL",
+        "make"          : "HONDA",
+        "model"         : "SL",
 
-        "year_of_manufacture": True,
-        "year": "2020",
+        "year_of_manufacture"   : True,
+        "year"                  : "2020",
 
         # ---- Capacities ----
-        "engine_capacity": "125",
-        "seating_capacity": "2",
+        "engine_capacity"   : "125",
+        "seating_capacity"  : "2",
 
         # ---- Coverage ----
-        "change_coverage": True,
-        "coverage_type": "Comprehensive",  # "Comprehensive" or "Third Party"
+        "change_coverage"   : True,
+        "coverage_type"     : "Comprehensive",  # "Comprehensive" or "Third Party"
+        "need_ncd"          : False,
 
     },
     "CV": {
@@ -51,30 +53,31 @@ VEHICLE_INFO = {
         "vehicle_use": "C permit",
 
         # ---- Engine / Chassis ----
-        "engine_no": "63547",
+        "engine_no": "87567836",
         "chassis_no": "34576657",
 
         # ---- Make / Model / Year ----
-        "make": "PERODUA",
-        "model": "RUSA",
-        "year": "2021",
-        "variant": "NA",
+        "make"      : "HYUNDAI",
+        "model"     : "TRAJET",
+        "year"      : "2024",
+        "variant"   : "NA",
 
         # ---- Capacities ----
-        "engine_capacity": "1200",
-        "seating_capacity": "5",
-        "carrying_capacity": "10",
-        "carrying_capacity_unit": "Tonnes",  # "Tonnes" or "Kg"
+        "engine_capacity"           : "",
+        "seating_capacity"          : "3",
+        "carrying_capacity"         : "8",
+        "carrying_capacity_unit"    : "Tonnes",  # "Tonnes" or "Kg"
 
         # ---- Carriage Goods ----
-        "carriage_goods": "Beverages Bottles",
+        "carriage_goods": "General Cargo",
 
         # ---- Coverage ----
-        "change_coverage": False,
-        "coverage_type": "Third Party Fire & Theft",  # "Comprehensive" or "Third Party Fire & Theft"
+        "change_coverage"   : False,
+        "coverage_type"     : "Comprehensive",  # "Comprehensive" or "Third Party Fire & Theft"
+        "need_ncd"          : False,
 
         # --- Sum Insured ---
-        "sum_insured": "10000",
+        "sum_insured": "20000",
     }
 }
 
@@ -150,7 +153,7 @@ def motor_ph_adrs(page):
                 add_button.click()
                 page.wait_for_timeout(1000)
             else:
-                print("No 'Add' button found — capturing screenshot for inspection.")
+                print("No 'Add' button found")
 
             # ---- STATE ----
             page.locator(".mat-select-placeholder").first.click()
@@ -205,7 +208,7 @@ def motor_business_adrs(page):
             add_button.click()
             page.wait_for_timeout(1000)
         else:
-            print("No 'Add' button found — capturing screenshot for inspection.")
+            print("No 'Add' button found")
 
         # ---- STATE ----
         page.locator(".mat-select-placeholder").first.click()
