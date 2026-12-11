@@ -30,6 +30,7 @@ class SAP:
         page.wait_for_load_state("networkidle")
 
     def navigate_to_quote(self, page):
+        page.pause()
         page.wait_for_timeout(5000)
         page.get_by_label("More groups").click()
         page.get_by_role("option", name="Quotation Management").click()
@@ -41,7 +42,6 @@ class SAP:
         return page1
 
     def bp_screen(self, page1):
-
         # ------ CPBP ------
         page1.get_by_role("form", name="Commission Participant").get_by_label("Show Value Help").click()
         cpbp = page1.get_by_role("searchbox", name="Search")
@@ -212,8 +212,6 @@ class SAP:
         page1.wait_for_timeout(3000)
         page1.get_by_role("button", name="Simulate Underwriting").click()
         page1.wait_for_timeout(4000)
-
-        page1.pause()
         
         # Step 2: Identify underwriting status
         if page1.locator("#resultCloseButton").is_visible():
