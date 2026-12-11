@@ -1,0 +1,23 @@
+============= UAT ===========
+Campaign - 6906965 - 402000081255
+Campaign - 6909131 - 402000081256
+Campaign - 6910073 - 402000081257
+Campaign - 6910181 - 402000081259
+Campaign - 6909558 - 402000081261 - COI
+Campaign - 6913633 - 402000081345 - COI
+Campaign - 6913854 - 402000081348
+Campaign - 402000082024 - Campaign Back start date
+Campaign - 6917355 - 402000082026
+Campaign - 6917465 - 402000082029
+Campaign - 6916712 - 402000082039
+Campaign - 6918050 - 402000082040
+Campaign - 6917656 - 402000082055
+Campaign - 6918660 - 402000082063
+Campaign - 6917785 - 402000082064 - On Time Guarantee
+Campaign - 6918770 - 402000082065 - Fly Thru Misconnection Service Guarantee
+Campaign - 6922002 - 402000082691
+Campaign - 6967801 - 402000085493 - Air Asia Fly-Thru
+Campaign - 6967911 - 402000085495 - On-Time Performance
+Campaign - 6970026 -              - Flight Change Protection
+Campaign - 6970094 -              - Flight Change Protection
+Campaign - 6972124 -              - Flight Change Protection
