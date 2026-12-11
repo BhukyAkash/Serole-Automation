@@ -84,17 +84,18 @@ def bp(frame, page):
 def mc_contract(frame, page):
     info = get_vehicle_info("MC")
     # ----------- CONTRACT LEVEL ------------
+    product = "Motorcycle"
     page.wait_for_timeout(3000)
-    frame.get_by_text("Motorcycle", exact=True).nth(1).dblclick()
-    frame.get_by_label("Level 2 Expanded").get_by_text("Motorcycle").click()
-    frame.get_by_label("Level 2 Expanded").get_by_text("Motorcycle").dblclick()
+    frame.get_by_text(product, exact=True).nth(2).dblclick()
+    page.pause()
+    scroll_and_click_nav_cell(frame, page, product, label="Level 2 Expanded")
 
     # --------- Contract Data ---------
     frame.get_by_role("textbox", name="Coverage Type Required").click()
     frame.get_by_role("option", name=info["coverage_type"]).click()
 
-    end_date = frame.locator("input[title='End date']").input_value()
-    contract_start = frame.locator("input[title='Technical Contract Start']").input_value()
+    end_date = frame.get_by_role("textbox", name="End date").input_value()
+    contract_start = frame.get_by_role("textbox", name="Contract Start").input_value()
     print(f"Contract Start Date: {contract_start} | End Date: {end_date}")
 
     # --------- RISK Insured Object ---------
@@ -109,17 +110,30 @@ def mc_contract(frame, page):
     frame.get_by_role("textbox", name="Vehicle Usage").click()
     frame.get_by_role("textbox", name="Vehicle Usage").fill("011")
 
+
+    # ----- Vehicle Details ------
+    frame.get_by_role("textbox", name="Chassis No").click()
+    frame.get_by_role("textbox", name="Chassis No").fill("AKASH78901")
+    frame.get_by_role("textbox", name="Year of Manufacture").click()
+    frame.get_by_role("textbox", name="Year of Manufacture").fill("2020")
+    frame.get_by_role("textbox", name="Vehicle Class").click()
+    frame.get_by_role("textbox", name="Vehicle Class").fill("001")
+    frame.get_by_role("textbox", name="Make").click()
+    frame.get_by_role("textbox", name="Make").fill("011")
+    frame.get_by_role("textbox", name="Model").click()
+    frame.get_by_role("textbox", name="Model").fill("054")
+    frame.get_by_role("textbox", name="Model").press("Enter")
+
     # --------- Year of Manufacturer ----------
-    coverage_type = info["coverage_type"]
-    if coverage_type == "Comprehensive":
-        manufacturer = frame.locator("input[title*='Construction Year of Vehicle']")
-        expect(manufacturer).not_to_have_value("", timeout=30000)
-        manufacture_year = int(manufacturer.input_value())
-        age = datetime.now().year - manufacture_year
-        if age >= 15:
-            manufacturer.fill("2020")
-        else:
-            pass
+    frame.get_by_role("textbox", name="Year of Manufacture").click()
+    frame.get_by_role("textbox", name="Year of Manufacture").fill("2020")
+    manufacturer = frame.locator("input[title*='Construction Year of Vehicle']")
+    expect(manufacturer).not_to_have_value("", timeout=30000)
+    manufacture_year = int(manufacturer.input_value())
+    age = datetime.now().year - manufacture_year
+
+    if age >= 20:
+        manufacturer.fill("2020")
     else:
         pass
 
@@ -138,14 +152,18 @@ def mc_contract(frame, page):
         pass
 
     # -------- Vehicle Info Review -----------
-    seat = frame.locator("input[title*='Seating Capacity']")
+    seat = frame.get_by_role("textbox", name="Seating Capacity Required")
     seat.fill("2")
     page.wait_for_timeout(1000)
     sc = seat.input_value()
+
+    frame.get_by_role("textbox", name="Engine No Required").fill("AUSHWU537")
+    frame.get_by_role("textbox", name="Engine capacity Required").fill("150")
+
     engine_capacity = frame.locator("input[title*='ENGINE capacity']").input_value()
     print(f"Engine Capacity: {engine_capacity} | Seating Capacity: {sc}" )
     frame.get_by_role("textbox", name="Unit Type Required").click()
-    frame.get_by_role("option", name="CC CC").click()
+    frame.get_by_role("option", name="CC").click()
 
     # -------- Complete Business Transaction --------
     page.wait_for_timeout(1000)
@@ -176,6 +194,7 @@ def mc_coverage(frame, page):
             field.dblclick()
             frame.locator("input[data-hint*='ABCALIMIT-LIMIT_AM']").fill(info["si"])
             page.wait_for_timeout(1000)
+            page.pause()
             page.keyboard.press("F8")
     else:
         pass
@@ -208,6 +227,7 @@ def pc_contract(frame, page):
     frame.get_by_role("button", name="Create").click()
     frame.get_by_role("textbox", name="Vehicle reg. no.").click()
     frame.get_by_role("textbox", name="Vehicle reg. no.").fill(info["vehicle_no"])
+    print("Vehicle Regio: ", info["vehicle_no"])
     frame.get_by_role("textbox", name="Vehicle reg. no.").press("Enter")
     page.wait_for_timeout(3000)
 

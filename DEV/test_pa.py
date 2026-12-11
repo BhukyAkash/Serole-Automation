@@ -2,6 +2,7 @@ import os
 from base_login import login, navi_pa
 from test_mykad_id import generate_mykad
 
+# pytest -s test_pa.py
 def test_pa(page):
     try:
         login(page)

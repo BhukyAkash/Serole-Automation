@@ -10,15 +10,15 @@ tpl  = "Third Party Liability"
 today = datetime.now().strftime("%d.%m.%y")
 
 info = {
-    "BP"    : "1000025327",    # "1000025326"    "1000025327"  TFS - Ind-1000024551  Org-1000024653
+    "BP"    : "1000021351",    # "1000025326"    "1000025327"  TFS - Ind-1000024551  Org-1000024653
     "CC"    : "2210001238",    # "2210000540"    "2210001267"   "2210001238"
-    "date"  : "15.09.2025",     #"15.09.2025",
+    "date"  : "25.12.2025",     #"15.09.2025",
 
     "MC" : {
         "pm_id"         : "MTPLMC000000",
-        "vehicle_no"    : "VGF3178",
-        "coverage_type" : tpl,
-        "covpac"        : tpl,
+        "vehicle_no"    : f"DEVMC{random.randint(1000, 9999)}",
+        "coverage_type" : comp,
+        "covpac"        : comp,
         "si"            : "10000"
     },
 
