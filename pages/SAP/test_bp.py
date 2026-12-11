@@ -19,7 +19,10 @@ def get_id_number(sheet_name):
             break
         row += 1
 
-    id_number = str(b_val).replace("-", "")
+    if sheet_name in ("PC", "MC"):
+        id_number = str(b_val).replace("-", "")
+    else:
+        id_number = str(b_val)
     return id_number, sheet, wb, excel_path, row
 
 def save_bp(sheet, wb, excel_path, row, bp):
@@ -79,6 +82,37 @@ def test_bp_mc(page):
             bp = "No BP Found"
             print("Business Partner:", bp)
             save_bp(sheet,wb,excel_path,row,bp)
+
+    finally:
+        page.locator("#meAreaHeaderButton").click()
+        page.get_by_text("Sign Out").click()
+        page.get_by_role("button", name="OK").click()
+
+# pytest -s SAP\test_bp.py::test_bp_cv
+@pytest.mark.no_network_logger
+def test_bp_cv(page):
+    try:
+        page.goto("https://tus4appuat.tuneprotect.com:44303/sap/bc/ui2/flp#BusinessPartner-maintain?sap-ui-tech-hint=GUI")
+        login(page)
+
+        frame = page.locator("iframe[title=\"Application\"]").content_frame
+
+        id_number, sheet, wb, excel_path, row = get_id_number("CV")
+        print("Mykad ID:", id_number)
+        frame.get_by_role("textbox", name="ID number").fill(id_number)
+        frame.get_by_role("button", name="Start").click()
+
+        page.wait_for_timeout(5000)
+
+        partner = frame.locator("span[id='grid#C105#1,1#if']")
+        if partner.is_visible():
+            bp  = partner.inner_text().strip()
+            print("Business Partner:", bp)
+            save_bp(sheet, wb, excel_path, row, bp)
+        else:
+            bp = "No BP Found"
+            print("Business Partner:", bp)
+            save_bp(sheet, wb, excel_path, row, bp)
 
     finally:
         page.locator("#meAreaHeaderButton").click()
